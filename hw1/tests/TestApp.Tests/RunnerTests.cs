@@ -145,4 +145,64 @@ public class RunnerTests
         // Assert
         Assert.Equal(1, FailingFixture.TearDownCount);
     }
+
+    [Fact]
+    public void RunTests_TwoTestClasses_RunsClassesInParallel()
+    {
+        // Arrange
+        ParallelClassFixtures.Reset();
+        var runner = new Runner(new RecordingPrinter());
+
+        // Act
+        runner.RunTests(new[] { typeof(ParallelFirstFixture), typeof(ParallelSecondFixture) });
+
+        // Assert
+        Assert.True(ParallelClassFixtures.FirstObservedSecond);
+        Assert.True(ParallelClassFixtures.SecondObservedFirst);
+    }
+
+    [Fact]
+    public void RunTests_TestsInOneClass_RunsSequentially()
+    {
+        // Arrange
+        SequentialClassFixture.Reset();
+        var runner = new Runner(new RecordingPrinter());
+
+        // Act
+        runner.RunTests(new[] { typeof(SequentialClassFixture) });
+
+        // Assert
+        Assert.Equal(1, SequentialClassFixture.MaxActiveTests);
+    }
+
+    [Fact]
+    public void RunTests_TwoTestClasses_CallsLifecycleOncePerClass()
+    {
+        // Arrange
+        LifecycleFixture.Reset();
+        var runner = new Runner(new RecordingPrinter());
+
+        // Act
+        runner.RunTests(new[] { typeof(LifecycleFixture), typeof(SecondLifecycleFixture) });
+
+        // Assert
+        Assert.Equal(2, LifecycleFixture.OneTimeSetUpCount);
+        Assert.Equal(4, LifecycleFixture.SetUpCount);
+        Assert.Equal(4, LifecycleFixture.TearDownCount);
+        Assert.Equal(2, LifecycleFixture.OneTimeTearDownCount);
+    }
+
+    [Fact]
+    public void RunTests_TwoTestClasses_SerializesPrinterCalls()
+    {
+        // Arrange
+        var printer = new ConcurrencyDetectingPrinter();
+        var runner = new Runner(printer);
+
+        // Act
+        runner.RunTests(new[] { typeof(LifecycleFixture), typeof(SecondLifecycleFixture) });
+
+        // Assert
+        Assert.False(printer.Overlapped);
+    }
 }

@@ -24,3 +24,31 @@ internal sealed class RecordingPrinter : IPrinter
 }
 
 internal sealed record PrinterCall(MemberInfo Method, MemberInfo Test, TestAttribute? Attribute, TargetInvocationException? Exception);
+
+internal sealed class ConcurrencyDetectingPrinter : IPrinter
+{
+    private int _activeCalls;
+    private volatile bool _overlapped;
+
+    public bool Overlapped => _overlapped;
+
+    public void PrinTestsWhithoutExceptions(MemberInfo method, MemberInfo test, TestAttribute? attribute, Stopwatch stopwatch)
+    {
+        Enter();
+    }
+
+    public void PrinTestsWithExceptions(MemberInfo method, MemberInfo test, TestAttribute? attribute, Stopwatch stopwatch, TargetInvocationException ex)
+    {
+        Enter();
+    }
+
+    private void Enter()
+    {
+        if (Interlocked.Increment(ref _activeCalls) > 1)
+        {
+            _overlapped = true;
+        }
+        Thread.Sleep(20);
+        Interlocked.Decrement(ref _activeCalls);
+    }
+}

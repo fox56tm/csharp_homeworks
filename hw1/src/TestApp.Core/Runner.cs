@@ -1,13 +1,13 @@
-﻿using TestApp.Attributes;
+﻿using System.Diagnostics;
+using System.Reflection;
+using TestApp.Attributes;
 
 namespace TestApp.Core;
-
-using System.Reflection;
-using System.Diagnostics;
 
 public class Runner
 {
     private readonly IPrinter _printer;
+    private readonly object _printerLock = new();
 
     public Runner() : this(new ConsolePrinter())
     {
@@ -20,51 +20,100 @@ public class Runner
 
     public void RunTests(IEnumerable<Type> addInTypes)
     {
-        foreach (Type t in addInTypes)
+        var testClasses = addInTypes.ToArray();
+        var runs = testClasses.Select(testClass => Task.Run(() => RunTests(testClass))).ToArray();
+
+        Task.WhenAll(runs).GetAwaiter().GetResult();
+    }
+
+    private void RunTests(Type testClass)
+    {
+        var oneTimeSetUps = GetMethods<OneTimeSetUpAttribute>(testClass);
+        var setUps = GetMethods<SetUpAttribute>(testClass);
+        var tests = GetMethods<TestAttribute>(testClass);
+        var tearDowns = GetMethods<TearDownAttribute>(testClass);
+        var oneTimeTearDowns = GetMethods<OneTimeTearDownAttribute>(testClass);
+
+        InvokeAll(null, oneTimeSetUps);
+        try
         {
-            var oneTimeSetUpmethods = t.GetMethods().Where(m => m.IsDefined(typeof(OneTimeSetUpAttribute)));
-            foreach (var onesetup in oneTimeSetUpmethods)
+            foreach (var test in tests)
             {
-                onesetup.Invoke(null, null);
+                RunTest(testClass, test, setUps, tearDowns);
             }
-            var oneSetUpmethods = t.GetMethods().Where(m => m.IsDefined(typeof(SetUpAttribute)));
-            var testsMethods = t.GetMethods().Where(m => m.IsDefined(typeof(TestAttribute)));
-            var tearDownMethods = t.GetMethods().Where(m => m.IsDefined(typeof(TearDownAttribute)));
-            foreach (var test in testsMethods)
+        }
+        finally
+        {
+            InvokeAll(null, oneTimeTearDowns);
+        }
+    }
+
+    private void RunTest(Type testClass, MethodInfo test, MethodInfo[] setUps, MethodInfo[] tearDowns)
+    {
+        var attribute = test.GetCustomAttribute<TestAttribute>();
+        if (attribute?.Ignore != null)
+        {
+            lock (_printerLock)
             {
-                var attribute = test.GetCustomAttribute<TestAttribute>();
-                if (attribute?.Ignore != null)
-                {
-                    Console.WriteLine($"{t.Name}.{test.Name}: skipped ({attribute.Ignore})");
-                    continue;
-                }
-                var instance = Activator.CreateInstance(t);
-                foreach (var setup in oneSetUpmethods)
-                {
-                    setup.Invoke(instance, null);
-                }
-                var sw = Stopwatch.StartNew();
-                try
-                {
-                    test.Invoke(instance, null);
-                    sw.Stop();
-                    _printer.PrinTestsWhithoutExceptions(t, test, attribute, sw);
-                }
-                catch (TargetInvocationException ex)
-                {
-                    sw.Stop();
-                    _printer.PrinTestsWithExceptions(t, test, attribute, sw, ex);
-                }
-                foreach (var teardown in tearDownMethods)
-                {
-                    teardown.Invoke(instance, null);
-                }
+                Console.WriteLine($"{testClass.Name}.{test.Name}: skipped ({attribute.Ignore})");
             }
-            var oneTearDownMethods = t.GetMethods().Where(m => m.IsDefined(typeof(OneTimeTearDownAttribute)));
-            foreach (var onetear in oneTearDownMethods)
+            return;
+        }
+
+        var instance = Activator.CreateInstance(testClass);
+        InvokeAll(instance, setUps);
+        try
+        {
+            RunAndPrintTest(testClass, test, attribute, instance);
+        }
+        finally
+        {
+            InvokeAll(instance, tearDowns);
+        }
+    }
+
+    private void RunAndPrintTest(Type testClass, MethodInfo test, TestAttribute? attribute, object? instance)
+    {
+        TargetInvocationException? failure = null;
+        var stopwatch = Stopwatch.StartNew();
+        try
+        {
+            test.Invoke(instance, null);
+        }
+        catch (TargetInvocationException ex)
+        {
+            failure = ex;
+        }
+        finally
+        {
+            stopwatch.Stop();
+        }
+
+        lock (_printerLock)
+        {
+            if (failure is null)
             {
-                onetear.Invoke(null, null);
+                _printer.PrinTestsWhithoutExceptions(testClass, test, attribute, stopwatch);
             }
+            else
+            {
+                _printer.PrinTestsWithExceptions(testClass, test, attribute, stopwatch, failure);
+            }
+        }
+    }
+
+    private static MethodInfo[] GetMethods<TAttribute>(Type testClass) where TAttribute : Attribute
+    {
+        return testClass.GetMethods()
+            .Where(method => method.IsDefined(typeof(TAttribute)))
+            .ToArray();
+    }
+
+    private static void InvokeAll(object? target, IEnumerable<MethodInfo> methods)
+    {
+        foreach (var method in methods)
+        {
+            method.Invoke(target, null);
         }
     }
 }
