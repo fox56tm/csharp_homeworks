@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\HelpDeskService.Api\HelpDeskService.Api.csproj" />
+    <ProjectReference Include="..\HelpDeskService.Api\HelpDeskService.Api.csproj" />
   </ItemGroup>
 
 </Project>

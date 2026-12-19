@@ -20,7 +20,7 @@ Data is stored in the named Docker volume `helpdesk_pgdata`, so tickets and comm
 ## Running the API
 
 ```bash
-dotnet run --project src/HelpDeskService.Api/HelpDeskService.Api.csproj
+dotnet run --project HelpDeskService.Api/HelpDeskService.Api.csproj
 ```
 
 On startup, EF Core automatically applies pending migrations and creates the `tickets` and `comments` tables if they do not exist.
