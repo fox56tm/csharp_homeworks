@@ -19,8 +19,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../src/TestApp.Attributes/TestApp.Attributes.csproj" />
-    <ProjectReference Include="../../src/TestApp.Core/TestApp.Core.csproj" />
+    <ProjectReference Include="../TestApp.Attributes/TestApp.Attributes.csproj" />
+    <ProjectReference Include="../TestApp.Core/TestApp.Core.csproj" />
   </ItemGroup>
 
 </Project>

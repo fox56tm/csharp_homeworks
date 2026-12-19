@@ -1,11 +1,7 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/DummyProject/DummyProject.csproj" />
-    <Project Path="src/TestApp.Console/TestApp.Console.csproj" />
-    <Project Path="src/TestApp.Core/TestApp.Core.csproj" />
-    <Project Path="src\TestApp.Attributes\TestApp.Attributes.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/TestApp.Tests/TestApp.Tests.csproj" />
-  </Folder>
+  <Project Path="DummyProject/DummyProject.csproj" />
+  <Project Path="TestApp.Console/TestApp.Console.csproj" />
+  <Project Path="TestApp.Core/TestApp.Core.csproj" />
+  <Project Path="TestApp.Attributes/TestApp.Attributes.csproj" />
+  <Project Path="TestApp.Tests/TestApp.Tests.csproj" />
 </Solution>
