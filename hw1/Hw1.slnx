@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="DummyProject/DummyProject.csproj" />
+  <Project Path="TestApp.Console/TestApp.Console.csproj" />
+  <Project Path="TestApp.Core/TestApp.Core.csproj" />
+  <Project Path="TestApp.Attributes/TestApp.Attributes.csproj" />
+  <Project Path="TestApp.Tests/TestApp.Tests.csproj" />
+</Solution>
