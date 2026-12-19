@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="MyLinq.Console/MyLinq.Console.csproj" />
+  <Project Path="MyLinq.Core/MyLinq.Core.csproj" />
+  <Project Path="MyLinq.Tests/MyLinq.Tests.csproj" />
+</Solution>
