@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\MyLinq.Core\MyLinq.Core.csproj" />
+    <ProjectReference Include="..\MyLinq.Core\MyLinq.Core.csproj" />
   </ItemGroup>
 
 </Project>

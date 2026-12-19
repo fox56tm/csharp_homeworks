@@ -1,9 +1,5 @@
 <Solution>
-  <Folder Name="/src/">
-    <Project Path="src/MyLinq.Console/MyLinq.Console.csproj" />
-    <Project Path="src/MyLinq.Core/MyLinq.Core.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/MyLinq.Tests/MyLinq.Tests.csproj" />
-  </Folder>
+  <Project Path="MyLinq.Console/MyLinq.Console.csproj" />
+  <Project Path="MyLinq.Core/MyLinq.Core.csproj" />
+  <Project Path="MyLinq.Tests/MyLinq.Tests.csproj" />
 </Solution>
