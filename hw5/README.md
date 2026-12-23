@@ -36,7 +36,15 @@ On startup, EF Core automatically applies pending migrations and creates the `ti
 | `POST` | `/tickets/{id}/comments` | Add a comment to a ticket |
 | `GET` | `/tickets/{id}/comments` | Get all comments for a ticket |
 
-## Running Unit Tests
+## OpenAPI & Swagger UI
+
+When the API is running:
+- OpenAPI specification: `/openapi/v1.json`
+- Swagger UI: `/swagger`
+
+## Running Tests
+
+Start PostgreSQL first (`docker compose up -d`), then run both unit and integration tests:
 
 ```bash
 dotnet test HelpDeskService.slnx
