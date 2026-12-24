@@ -39,5 +39,5 @@ On startup, EF Core automatically applies pending migrations and creates the `ti
 ## Running Unit Tests
 
 ```bash
-dotnet test HelpDeskService.slnx
+dotnet test Hw5.slnx
 ```
