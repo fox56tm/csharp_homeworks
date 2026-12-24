@@ -13,7 +13,16 @@ builder.Services.AddScoped<ITicketRepository, TicketRepository>();
 builder.Services.AddScoped<ITicketService, TicketService>();
 
 builder.Services.AddControllers();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, _, _) =>
+    {
+        document.Info.Title = "HelpDeskService API";
+        document.Info.Version = "v1";
+        document.Info.Description = "REST API for managing technical support tickets and comments.";
+        return Task.CompletedTask;
+    });
+});
 
 var app = builder.Build();
 
@@ -25,11 +34,14 @@ using (var scope = app.Services.CreateScope())
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-if (app.Environment.IsDevelopment())
+app.MapOpenApi();
+app.UseSwaggerUI(options =>
 {
-    app.MapOpenApi();
-}
+    options.SwaggerEndpoint("/openapi/v1.json", "HelpDeskService API v1");
+});
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;

@@ -9,9 +9,13 @@ namespace HelpDeskService.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("tickets")]
+[Produces("application/json")]
+[Tags("Tickets")]
 public class TicketsController(ITicketService ticketService) : ControllerBase
 {
     [HttpPost]
+    [EndpointSummary("Create a support ticket")]
+    [EndpointDescription("Creates a new support ticket with an initial status of NEW.")]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<TicketResponse>> CreateTicket(
@@ -23,6 +27,8 @@ public class TicketsController(ITicketService ticketService) : ControllerBase
     }
 
     [HttpGet]
+    [EndpointSummary("Get all support tickets")]
+    [EndpointDescription("Returns a list of all support tickets ordered by creation time descending.")]
     [ProducesResponseType(typeof(IReadOnlyList<TicketResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<TicketResponse>>> GetAllTickets(
         CancellationToken cancellationToken)
@@ -32,6 +38,8 @@ public class TicketsController(ITicketService ticketService) : ControllerBase
     }
 
     [HttpGet("{id:int}")]
+    [EndpointSummary("Get a support ticket by ID")]
+    [EndpointDescription("Returns a single support ticket by its numeric identifier.")]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -44,6 +52,8 @@ public class TicketsController(ITicketService ticketService) : ControllerBase
     }
 
     [HttpPut("{id:int}/status")]
+    [EndpointSummary("Update ticket status")]
+    [EndpointDescription("Updates the status of an existing ticket. Allowed values: NEW, IN_PROGRESS, CLOSED.")]
     [ProducesResponseType(typeof(TicketResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -57,6 +67,8 @@ public class TicketsController(ITicketService ticketService) : ControllerBase
     }
 
     [HttpPost("{id:int}/comments")]
+    [EndpointSummary("Add a comment to a ticket")]
+    [EndpointDescription("Adds a new comment to an existing support ticket.")]
     [ProducesResponseType(typeof(CommentResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -70,6 +82,8 @@ public class TicketsController(ITicketService ticketService) : ControllerBase
     }
 
     [HttpGet("{id:int}/comments")]
+    [EndpointSummary("Get comments for a ticket")]
+    [EndpointDescription("Returns all comments attached to the specified support ticket.")]
     [ProducesResponseType(typeof(IReadOnlyList<CommentResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
