@@ -1,5 +1,6 @@
 using HelpDeskService.Api.DTOs;
 using HelpDeskService.Api.Entities;
+using HelpDeskService.Api.Events;
 using HelpDeskService.Api.Exceptions;
 using HelpDeskService.Api.Repositories;
 using HelpDeskService.Api.Services;
@@ -181,6 +182,82 @@ public class TicketServiceTests
         Assert.Equal(expectedString, result.Status);
         Assert.True(ticket.UpdatedAt > now);
         _repositoryMock.Verify(r => r.UpdateTicketAsync(ticket, It.IsAny<CancellationToken>()), Times.Once);
+
+        if (expectedEnum != TicketStatus.New)
+        {
+            _eventProducerMock.Verify(
+                p => p.PublishStatusChangedAsync(
+                    It.Is<TicketStatusChangedEvent>(e =>
+                        e.TicketId == 5 &&
+                        e.OldStatus == "NEW" &&
+                        e.NewStatus == expectedString),
+                    It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+        else
+        {
+            _eventProducerMock.Verify(
+                p => p.PublishStatusChangedAsync(It.IsAny<TicketStatusChangedEvent>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateTicketStatusAsync_SameStatus_DoesNotPublishKafkaEvent()
+    {
+        var now = DateTimeOffset.UtcNow.AddMinutes(-10);
+        var ticket = new Ticket
+        {
+            Id = 8,
+            Title = "Existing ticket",
+            Description = "Already in progress",
+            Status = TicketStatus.InProgress,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetTicketByIdAsync(8, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ticket);
+        _repositoryMock
+            .Setup(r => r.UpdateTicketAsync(It.IsAny<Ticket>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Ticket t, CancellationToken _) => t);
+
+        var result = await _service.UpdateTicketStatusAsync(8, new UpdateTicketStatusRequest { Status = "IN_PROGRESS" });
+
+        Assert.Equal("IN_PROGRESS", result.Status);
+        _eventProducerMock.Verify(
+            p => p.PublishStatusChangedAsync(It.IsAny<TicketStatusChangedEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task UpdateTicketStatusAsync_RepositoryThrows_DoesNotPublishKafkaEvent()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var ticket = new Ticket
+        {
+            Id = 9,
+            Title = "DB failure test",
+            Description = "Should not publish before save",
+            Status = TicketStatus.New,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetTicketByIdAsync(9, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ticket);
+        _repositoryMock
+            .Setup(r => r.UpdateTicketAsync(It.IsAny<Ticket>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("DB error"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.UpdateTicketStatusAsync(9, new UpdateTicketStatusRequest { Status = "IN_PROGRESS" }));
+
+        _eventProducerMock.Verify(
+            p => p.PublishStatusChangedAsync(It.IsAny<TicketStatusChangedEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -191,6 +268,9 @@ public class TicketServiceTests
 
         _repositoryMock.Verify(r => r.GetTicketByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
         _repositoryMock.Verify(r => r.UpdateTicketAsync(It.IsAny<Ticket>(), It.IsAny<CancellationToken>()), Times.Never);
+        _eventProducerMock.Verify(
+            p => p.PublishStatusChangedAsync(It.IsAny<TicketStatusChangedEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]
@@ -202,6 +282,10 @@ public class TicketServiceTests
 
         await Assert.ThrowsAsync<TicketNotFoundException>(() =>
             _service.UpdateTicketStatusAsync(123, new UpdateTicketStatusRequest { Status = "IN_PROGRESS" }));
+
+        _eventProducerMock.Verify(
+            p => p.PublishStatusChangedAsync(It.IsAny<TicketStatusChangedEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Fact]

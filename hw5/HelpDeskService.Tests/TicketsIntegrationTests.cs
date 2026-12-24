@@ -244,4 +244,46 @@ public class TicketsIntegrationTests(PostgreSqlWebApplicationFactory factory)
         var getResponse = await _client.GetAsync("/tickets/999999/comments");
         Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
     }
+
+    [Fact]
+    public async Task UpdateTicketStatus_StatusChangedThenRepeated_LogsKafkaNotificationOnlyOnce()
+    {
+        var createResponse = await _client.PostAsJsonAsync("/tickets", new CreateTicketRequest
+        {
+            Title = "Kafka notification test",
+            Description = "Verify produce and consume on status change."
+        });
+        createResponse.EnsureSuccessStatusCode();
+        var created = await createResponse.Content.ReadFromJsonAsync<TicketResponse>();
+        Assert.NotNull(created);
+
+        var expectedNotification = $"Обращение №{created!.Id}: NEW → IN_PROGRESS";
+        var countBefore = factory.LogRecorder.CountMatching(expectedNotification);
+
+        var firstUpdate = await _client.PutAsJsonAsync(
+            $"/tickets/{created.Id}/status",
+            new UpdateTicketStatusRequest { Status = "IN_PROGRESS" });
+        Assert.Equal(HttpStatusCode.OK, firstUpdate.StatusCode);
+
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (DateTime.UtcNow < deadline &&
+               factory.LogRecorder.CountMatching(expectedNotification) <= countBefore)
+        {
+            await Task.Delay(100);
+        }
+
+        var countAfterFirst = factory.LogRecorder.CountMatching(expectedNotification);
+        Assert.Equal(countBefore + 1, countAfterFirst);
+
+        var anyPrefix = $"Обращение №{created.Id}:";
+        var totalTicketNotificationsBeforeRepeat = factory.LogRecorder.CountMatching(anyPrefix);
+
+        var repeatUpdate = await _client.PutAsJsonAsync(
+            $"/tickets/{created.Id}/status",
+            new UpdateTicketStatusRequest { Status = "IN_PROGRESS" });
+        Assert.Equal(HttpStatusCode.OK, repeatUpdate.StatusCode);
+
+        await Task.Delay(1500);
+        Assert.Equal(totalTicketNotificationsBeforeRepeat, factory.LogRecorder.CountMatching(anyPrefix));
+    }
 }
