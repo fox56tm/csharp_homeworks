@@ -1,5 +1,6 @@
 using HelpDeskService.Api.DTOs;
 using HelpDeskService.Api.Entities;
+using HelpDeskService.Api.Events;
 using HelpDeskService.Api.Exceptions;
 using HelpDeskService.Api.Repositories;
 
@@ -8,7 +9,9 @@ namespace HelpDeskService.Api.Services;
 /// <summary>
 /// Implements business logic for support tickets and comments.
 /// </summary>
-public class TicketService(ITicketRepository repository) : ITicketService
+public class TicketService(
+    ITicketRepository repository,
+    ITicketStatusEventProducer eventProducer) : ITicketService
 {
     private const int MaxTitleLength = 200;
     private const int MaxDescriptionLength = 4000;
@@ -70,10 +73,22 @@ public class TicketService(ITicketRepository repository) : ITicketService
         var ticket = await repository.GetTicketByIdAsync(id, cancellationToken)
             ?? throw new TicketNotFoundException(id);
 
+        var oldStatus = ticket.Status;
         ticket.Status = newStatus;
         ticket.UpdatedAt = DateTimeOffset.UtcNow;
 
         var updated = await repository.UpdateTicketAsync(ticket, cancellationToken);
+
+        if (oldStatus != newStatus)
+        {
+            await eventProducer.PublishStatusChangedAsync(
+                new TicketStatusChangedEvent(
+                    updated.Id,
+                    oldStatus.ToApiString(),
+                    newStatus.ToApiString()),
+                cancellationToken);
+        }
+
         return MapTicket(updated);
     }
 

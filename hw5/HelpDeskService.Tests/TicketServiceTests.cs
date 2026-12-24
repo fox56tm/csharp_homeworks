@@ -10,11 +10,12 @@ namespace HelpDeskService.Tests;
 public class TicketServiceTests
 {
     private readonly Mock<ITicketRepository> _repositoryMock = new();
+    private readonly Mock<ITicketStatusEventProducer> _eventProducerMock = new();
     private readonly TicketService _service;
 
     public TicketServiceTests()
     {
-        _service = new TicketService(_repositoryMock.Object);
+        _service = new TicketService(_repositoryMock.Object, _eventProducerMock.Object);
     }
 
     [Fact]
