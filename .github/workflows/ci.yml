@@ -12,6 +12,13 @@ jobs:
           dotnet-version: 10.x
       - run: |
           for sln in hw*/Hw*.slnx; do
+            dir=$(dirname "$sln")
+            if [ -f "$dir/docker-compose.yml" ]; then
+              docker compose -f "$dir/docker-compose.yml" up -d --wait
+            fi
             dotnet build "$sln"
             dotnet test "$sln" --no-build
+            if [ -f "$dir/docker-compose.yml" ]; then
+              docker compose -f "$dir/docker-compose.yml" down -v
+            fi
           done

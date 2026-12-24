@@ -48,5 +48,5 @@ When the API is running:
 Start PostgreSQL first (`docker compose up -d`), then run both unit and integration tests:
 
 ```bash
-dotnet test HelpDeskService.slnx
+dotnet test Hw5.slnx
 ```
