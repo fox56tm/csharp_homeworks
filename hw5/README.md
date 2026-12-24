@@ -9,13 +9,14 @@ REST API for a technical support ticket and comment management system built with
 - **Repositories** (`Repositories/TicketRepository.cs`): EF Core data access for `Ticket` and `Comment` entities.
 - **Data** (`Data/AppDbContext.cs`, `Data/Migrations/`): EF Core `DbContext` with PostgreSQL (Npgsql) and automatic migrations on startup.
 
-## Running PostgreSQL with Docker
+## Running PostgreSQL & Apache Kafka with Docker
 
 ```bash
 docker compose up -d
 ```
 
-Data is stored in the named Docker volume `helpdesk_pgdata`, so tickets and comments persist across application restarts and container stop/start cycles (`docker compose stop` / `docker compose start`).
+This starts PostgreSQL (port `5433`), Apache Kafka (port `9092`), and automatically creates the `ticket-status-changed` topic.
+Database data is stored in the named Docker volume `helpdesk_pgdata`, so tickets and comments persist across application restarts and container stop/start cycles (`docker compose stop` / `docker compose start`).
 
 ## Running the API
 
