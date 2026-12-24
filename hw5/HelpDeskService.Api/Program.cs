@@ -1,13 +1,32 @@
+using Confluent.Kafka;
 using HelpDeskService.Api.Data;
+using HelpDeskService.Api.Kafka;
 using HelpDeskService.Api.Middleware;
 using HelpDeskService.Api.Repositories;
 using HelpDeskService.Api.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.Configure<KafkaOptions>(
+    builder.Configuration.GetSection(KafkaOptions.SectionName));
+
+builder.Services.AddSingleton<IProducer<string, string>>(sp =>
+{
+    var kafkaOptions = sp.GetRequiredService<IOptions<KafkaOptions>>().Value;
+    var config = new ProducerConfig
+    {
+        BootstrapServers = kafkaOptions.BootstrapServers
+    };
+    return new ProducerBuilder<string, string>(config).Build();
+});
+
+builder.Services.AddSingleton<ITicketStatusEventProducer, KafkaTicketStatusEventProducer>();
+builder.Services.AddHostedService<TicketStatusChangedConsumer>();
 
 builder.Services.AddScoped<ITicketRepository, TicketRepository>();
 builder.Services.AddScoped<ITicketService, TicketService>();
