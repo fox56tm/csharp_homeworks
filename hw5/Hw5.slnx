@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="HelpDeskService.Api/HelpDeskService.Api.csproj" />
+  <Project Path="HelpDeskService.Tests/HelpDeskService.Tests.csproj" />
+</Solution>
